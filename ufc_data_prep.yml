@@ -1,0 +1,106 @@
+app:
+  description: 'UFC Data Preparation - Clean and load UFC fight data'
+  icon: 📊
+  icon_background: '#4CAF50'
+  mode: advanced-chat
+  name: UFC Data Preparation
+  use_icon_as_answer_icon: false
+kind: app
+version: 0.4.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload:
+      enabled: false
+    opening_statement: 'I will help you prepare and load UFC fight data.'
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions: []
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+  graph:
+    edges:
+    - data:
+        sourceType: start
+        targetType: code
+      id: start-load_data
+      source: start
+      sourceHandle: source
+      target: load_data
+      targetHandle: target
+      type: custom
+    - data:
+        sourceType: code
+        targetType: answer
+      id: load_data-answer
+      source: load_data
+      sourceHandle: source
+      target: answer
+      targetHandle: target
+      type: custom
+    nodes:
+    - data:
+        title: Start
+        type: start
+        variables: []
+      height: 52
+      id: start
+      position:
+        x: 80
+        y: 200
+      positionAbsolute:
+        x: 80
+        y: 200
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        code: "import pandas as pd\nimport os\n\ndef main() -> dict:\n    try:\n        os.makedirs('cache', exist_ok=True)\n        \n        # Load CSV files\n        events = pd.read_csv('data/events.csv')\n        fighters = pd.read_csv('data/fighters.csv')\n        fights = pd.read_csv('data/fights.csv')\n        \n        # Save as Parquet\n        events.to_parquet('cache/events.parquet')\n        fighters.to_parquet('cache/fighters.parquet')\n        fights.to_parquet('cache/fights.parquet')\n        \n        message = f'''✅ UFC Data Loaded Successfully\n\nEvents: {len(events)} loaded\nFighters: {len(fighters)} loaded\nFights: {len(fights)} loaded\n\nCached Files:\n- cache/events.parquet\n- cache/fighters.parquet\n- cache/fights.parquet\n\nYou can now run fight predictions!'''\n    except Exception as e:\n        message = f'''❌ Error loading data: {str(e)}'''\n    \n    return {'result': message}\n"
+        code_language: python3
+        outputs:
+          result:
+            type: string
+        title: Load UFC Data
+        type: code
+        variables: []
+      height: 54
+      id: load_data
+      position:
+        x: 380
+        y: 200
+      positionAbsolute:
+        x: 380
+        y: 200
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        answer: '{{#load_data.result#}}'
+        title: Answer
+        type: answer
+        variables: []
+      height: 103
+      id: answer
+      position:
+        x: 680
+        y: 200
+      positionAbsolute:
+        x: 680
+        y: 200
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    viewport:
+      x: 0
+      y: 0
+      zoom: 1

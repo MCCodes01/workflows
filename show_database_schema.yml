@@ -1,0 +1,162 @@
+app:
+  description: 'Show database schema for fighters table'
+  icon: 🔍
+  icon_background: '#00AA00'
+  mode: advanced-chat
+  name: Show DB Schema
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: junjiem/db_query:0.0.9@1060683d13870d0cb77d47664e5100a16a2029dada24cf1193bc2ce312295764
+    version: null
+kind: app
+version: 0.4.0
+workflow:
+  conversation_variables: []
+  environment_variables:
+  - description: 'Database name'
+    id: db_name_env
+    name: DB_NAME
+    value: octagona
+    value_type: string
+  - description: 'Database password'
+    id: db_pass_env
+    name: DB_PASS
+    value: postgres123
+    value_type: secret
+  - description: 'Database username'
+    id: db_user_env
+    name: DB_Username
+    value: postgres
+    value_type: string
+  - description: 'Database host'
+    id: db_host_env
+    name: DB_Host
+    value: postgres.databases.svc.cluster.local
+    value_type: string
+  features:
+    file_upload:
+      enabled: false
+    opening_statement: 'I will show you the database schema'
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions: []
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+  graph:
+    edges:
+    - data:
+        sourceType: start
+        targetType: tool
+      id: start-query_schema
+      source: start
+      sourceHandle: source
+      target: query_schema
+      targetHandle: target
+      type: custom
+    - data:
+        sourceType: tool
+        targetType: answer
+      id: query_schema-answer
+      source: query_schema
+      sourceHandle: source
+      target: answer
+      targetHandle: target
+      type: custom
+    nodes:
+    - data:
+        title: Start
+        type: start
+        variables: []
+      height: 52
+      id: start
+      position:
+        x: 80
+        y: 200
+      positionAbsolute:
+        x: 80
+        y: 200
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        is_team_authorization: true
+        provider_id: junjiem/db_query/db_query
+        provider_name: junjiem/db_query/db_query
+        provider_type: builtin
+        title: Query Schema
+        tool_description: 'A tool for Database SQL query.'
+        tool_label: 'SQL Query'
+        tool_configurations:
+          output_format:
+            type: constant
+            value: json
+        tool_name: sql_query
+        tool_parameters:
+          db_host:
+            type: mixed
+            value: '{{#env.DB_Host#}}'
+          db_name:
+            type: mixed
+            value: '{{#env.DB_NAME#}}'
+          db_password:
+            type: mixed
+            value: '{{#env.DB_PASS#}}'
+          db_port:
+            type: constant
+            value: 5432
+          db_properties:
+            type: constant
+            value: ''
+          db_type:
+            type: constant
+            value: postgresql
+          db_username:
+            type: mixed
+            value: '{{#env.DB_Username#}}'
+          query_sql:
+            type: constant
+            value: "SELECT column_name, data_type FROM information_schema.columns WHERE table_name = 'fighters' ORDER BY ordinal_position;"
+        type: tool
+      height: 88
+      id: query_schema
+      position:
+        x: 380
+        y: 200
+      positionAbsolute:
+        x: 380
+        y: 200
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        answer: 'Database Schema for fighters table:\n\n{{#query_schema.text#}}'
+        title: Answer
+        type: answer
+        variables: []
+      height: 103
+      id: answer
+      position:
+        x: 680
+        y: 200
+      positionAbsolute:
+        x: 680
+        y: 200
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    viewport:
+      x: 0
+      y: 0
+      zoom: 1.0

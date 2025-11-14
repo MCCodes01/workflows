@@ -1,0 +1,221 @@
+app:
+  description: 'UFC Fight Prediction - Predicts fight outcomes using XGBoost ML model'
+  icon: 🥊
+  icon_background: '#FF6600'
+  mode: advanced-chat
+  name: UFC Fight Prediction
+  use_icon_as_answer_icon: false
+kind: app
+version: 0.4.0
+workflow:
+  conversation_variables: []
+  environment_variables:
+  - id: xgboost_api_url
+    name: xgboost_api_url
+    value: 'http://localhost:8000/predict'
+    value_type: string
+  - id: website_api_url
+    name: website_api_url
+    value: 'http://localhost:3000/api/predictions'
+    value_type: string
+  features:
+    file_upload:
+      enabled: false
+    opening_statement: 'I can predict UFC fight outcomes! Tell me two fighter names.'
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions:
+    - 'Who would win: Jon Jones vs Francis Ngannou?'
+    - 'Predict Israel Adesanya vs Alex Pereira'
+    - 'Conor McGregor vs Khabib Nurmagomedov'
+    suggested_questions_after_answer:
+      enabled: true
+    text_to_speech:
+      enabled: false
+  graph:
+    edges:
+    - data:
+        sourceType: start
+        targetType: code
+      id: start-build_features
+      source: start
+      sourceHandle: source
+      target: build_features
+      targetHandle: target
+      type: custom
+    - data:
+        sourceType: code
+        targetType: code
+      id: build_features-xgboost_predict
+      source: build_features
+      sourceHandle: source
+      target: xgboost_predict
+      targetHandle: target
+      type: custom
+    - data:
+        sourceType: code
+        targetType: code
+      id: xgboost_predict-format_result
+      source: xgboost_predict
+      sourceHandle: source
+      target: format_result
+      targetHandle: target
+      type: custom
+    - data:
+        sourceType: code
+        targetType: answer
+      id: format_result-answer
+      source: format_result
+      sourceHandle: source
+      target: answer
+      targetHandle: target
+      type: custom
+    nodes:
+    - data:
+        title: Start
+        type: start
+        variables:
+        - label: fighter_a
+          max_length: 100
+          options: []
+          required: true
+          type: text-input
+          variable: fighter_a
+        - label: fighter_b
+          max_length: 100
+          options: []
+          required: true
+          type: text-input
+          variable: fighter_b
+      height: 110
+      id: start
+      position:
+        x: 80
+        y: 200
+      positionAbsolute:
+        x: 80
+        y: 200
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        code: "import json\nimport pandas as pd\n\ndef main(fighter_a: str, fighter_b: str) -> dict:\n    try:\n        # Load cached data\n        df_f = pd.read_parquet('cache/fighters.parquet')\n        df_h = pd.read_parquet('cache/fights.parquet')\n        \n        # Find fighters\n        a = df_f[df_f['name'].str.lower() == fighter_a.lower()].iloc[0]\n        b = df_f[df_f['name'].str.lower() == fighter_b.lower()].iloc[0]\n        \n        # Build features\n        features = {\n            'age_diff': float(a['age'] - b['age']),\n            'height_diff': float(a['height_cm'] - b['height_cm']),\n            'weight_diff': float(a['weight_kg'] - b['weight_kg']),\n            'reach_diff': float(a['reach_cm'] - b['reach_cm']),\n            'stance_a_orthodox': 1 if a['stance'].lower() == 'orthodox' else 0,\n            'stance_b_orthodox': 1 if b['stance'].lower() == 'orthodox' else 0,\n            'wins_a': int(a['record_wins']),\n            'wins_b': int(b['record_wins']),\n            'losses_a': int(a['record_losses']),\n            'losses_b': int(b['record_losses']),\n            'win_rate_a': int(a['record_wins']) / max(1, int(a['record_wins']) + int(a['record_losses'])),\n            'win_rate_b': int(b['record_wins']) / max(1, int(b['record_wins']) + int(b['record_losses'])),\n        }\n        features['win_rate_diff'] = features['win_rate_a'] - features['win_rate_b']\n        features['total_fights_a'] = features['wins_a'] + features['losses_a']\n        features['total_fights_b'] = features['wins_b'] + features['losses_b']\n        features['experience_diff'] = features['total_fights_a'] - features['total_fights_b']\n        \n        # Recent performance (last 5 fights)\n        a_id = int(a['fighter_id'])\n        b_id = int(b['fighter_id'])\n        last_a = df_h[(df_h['fighter_a_id'] == a_id) | (df_h['fighter_b_id'] == a_id)].tail(5)\n        last_b = df_h[(df_h['fighter_a_id'] == b_id) | (df_h['fighter_b_id'] == b_id)].tail(5)\n        features['recent_wins_a'] = sum(last_a['winner_id'] == a_id)\n        features['recent_wins_b'] = sum(last_b['winner_id'] == b_id)\n        features['recent_fights_a'] = len(last_a)\n        features['recent_fights_b'] = len(last_b)\n        features['recent_win_rate_a'] = features['recent_wins_a'] / max(1, len(last_a))\n        features['recent_win_rate_b'] = features['recent_wins_b'] / max(1, len(last_b))\n        \n        return {\n            'features': json.dumps({'status': 'success', 'features': features}),\n            'fighter_a': fighter_a,\n            'fighter_b': fighter_b\n        }\n    except Exception as e:\n        return {\n            'features': json.dumps({'status': 'error', 'error': str(e)}),\n            'fighter_a': fighter_a,\n            'fighter_b': fighter_b\n        }\n"
+        code_language: python3
+        outputs:
+          features:
+            type: string
+          fighter_a:
+            type: string
+          fighter_b:
+            type: string
+        title: Build Features
+        type: code
+        variables:
+        - value_selector:
+          - start
+          - fighter_a
+          variable: fighter_a
+        - value_selector:
+          - start
+          - fighter_b
+          variable: fighter_b
+      height: 54
+      id: build_features
+      position:
+        x: 380
+        y: 200
+      positionAbsolute:
+        x: 380
+        y: 200
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        code: "import json\nimport requests\n\ndef main(features: str, api_url: str) -> dict:\n    try:\n        # Parse features\n        features_dict = json.loads(features)\n        if features_dict.get('status') != 'success':\n            return {'prediction': json.dumps(features_dict)}\n        \n        # Call XGBoost API\n        response = requests.post(\n            api_url,\n            json={'features': features_dict['features']},\n            timeout=30\n        )\n        \n        if response.status_code == 200:\n            return {'prediction': json.dumps(response.json())}\n        else:\n            return {'prediction': json.dumps({'status': 'error', 'error': f'API returned {response.status_code}'})}\n    except Exception as e:\n        return {'prediction': json.dumps({'status': 'error', 'error': str(e)})}\n"
+        code_language: python3
+        outputs:
+          prediction:
+            type: string
+        title: XGBoost Prediction
+        type: code
+        variables:
+        - value_selector:
+          - build_features
+          - features
+          variable: features
+        - value_selector:
+          - env
+          - xgboost_api_url
+          variable: api_url
+      height: 54
+      id: xgboost_predict
+      position:
+        x: 680
+        y: 200
+      positionAbsolute:
+        x: 680
+        y: 200
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        code: "import json\n\ndef main(prediction: str, fighter_a: str, fighter_b: str) -> dict:\n    try:\n        pred_data = json.loads(prediction)\n        \n        if pred_data.get('status') == 'success':\n            winner = pred_data.get('winner', 'Unknown')\n            prob = pred_data.get('probability', 0)\n            confidence = pred_data.get('confidence', 'Medium')\n            \n            result = f'''🥊 UFC Fight Prediction\n\nMatchup: {fighter_a} vs {fighter_b}\n\nPredicted Winner: {winner}\nProbability: {float(prob)*100:.1f}%\nConfidence: {confidence}\n\nBased on fighter stats, fight history, and XGBoost ML model.'''\n        else:\n            result = f'''Error: {pred_data.get('error', 'Unknown error')}'''\n        \n        return {'result': result}\n    except Exception as e:\n        return {'result': f'Error: {str(e)}'}\n"
+        code_language: python3
+        outputs:
+          result:
+            type: string
+        title: Format Result
+        type: code
+        variables:
+        - value_selector:
+          - xgboost_predict
+          - prediction
+          variable: prediction
+        - value_selector:
+          - build_features
+          - fighter_a
+          variable: fighter_a
+        - value_selector:
+          - build_features
+          - fighter_b
+          variable: fighter_b
+      height: 54
+      id: format_result
+      position:
+        x: 980
+        y: 200
+      positionAbsolute:
+        x: 980
+        y: 200
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        answer: '{{#format_result.result#}}'
+        title: Answer
+        type: answer
+        variables: []
+      height: 103
+      id: answer
+      position:
+        x: 1280
+        y: 200
+      positionAbsolute:
+        x: 1280
+        y: 200
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    viewport:
+      x: 0
+      y: 0
+      zoom: 0.8

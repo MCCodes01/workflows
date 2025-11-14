@@ -1,0 +1,322 @@
+app:
+  description: 'UFC Fight Prediction using PostgreSQL database'
+  icon: 🥊
+  icon_background: '#FF6600'
+  mode: advanced-chat
+  name: UFC DB Fight Prediction
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: junjiem/db_query:0.0.9@1060683d13870d0cb77d47664e5100a16a2029dada24cf1193bc2ce312295764
+    version: null
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: yangyaofei/vllm:0.1.5@3eecf807d9767f40eb757ff70720291aa6055e9e1803893b4c93b61a5d4d4319
+    version: null
+kind: app
+version: 0.4.0
+workflow:
+  conversation_variables: []
+  environment_variables:
+  - description: 'Database name'
+    id: db_name_env
+    name: DB_NAME
+    value: octagona
+    value_type: string
+  - description: 'Database password'
+    id: db_pass_env
+    name: DB_PASS
+    value: postgres123
+    value_type: secret
+  - description: 'Database username'
+    id: db_user_env
+    name: DB_Username
+    value: postgres
+    value_type: string
+  - description: 'Database host'
+    id: db_host_env
+    name: DB_Host
+    value: postgres.databases.svc.cluster.local
+    value_type: string
+  - description: 'XGBoost API URL'
+    id: xgb_api_env
+    name: XGBOOST_API_URL
+    value: http://localhost:8000/predict
+    value_type: string
+  features:
+    file_upload:
+      enabled: false
+    opening_statement: 'Enter two fighter names to predict the outcome!'
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions:
+    - 'Who would win: Jon Jones vs Francis Ngannou?'
+    - 'Predict Israel Adesanya vs Alex Pereira'
+    suggested_questions_after_answer:
+      enabled: true
+    text_to_speech:
+      enabled: false
+  graph:
+    edges:
+    - data:
+        sourceType: start
+        targetType: tool
+      id: start-get_fighter_a
+      source: start
+      sourceHandle: source
+      target: get_fighter_a
+      targetHandle: target
+      type: custom
+    - data:
+        sourceType: tool
+        targetType: tool
+      id: get_fighter_a-get_fighter_b
+      source: get_fighter_a
+      sourceHandle: source
+      target: get_fighter_b
+      targetHandle: target
+      type: custom
+    - data:
+        sourceType: tool
+        targetType: code
+      id: get_fighter_b-build_features
+      source: get_fighter_b
+      sourceHandle: source
+      target: build_features
+      targetHandle: target
+      type: custom
+    - data:
+        sourceType: code
+        targetType: code
+      id: build_features-xgboost_predict
+      source: build_features
+      sourceHandle: source
+      target: xgboost_predict
+      targetHandle: target
+      type: custom
+    - data:
+        sourceType: code
+        targetType: answer
+      id: xgboost_predict-answer
+      source: xgboost_predict
+      sourceHandle: source
+      target: answer
+      targetHandle: target
+      type: custom
+    nodes:
+    - data:
+        title: Start
+        type: start
+        variables:
+        - label: fighter_a_name
+          max_length: 100
+          options: []
+          required: true
+          type: text-input
+          variable: fighter_a_name
+        - label: fighter_b_name
+          max_length: 100
+          options: []
+          required: true
+          type: text-input
+          variable: fighter_b_name
+      height: 110
+      id: start
+      position:
+        x: 80
+        y: 200
+      positionAbsolute:
+        x: 80
+        y: 200
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        is_team_authorization: true
+        provider_id: junjiem/db_query/db_query
+        provider_name: junjiem/db_query/db_query
+        provider_type: builtin
+        title: Get Fighter A
+        tool_description: 'A tool for Database SQL query.'
+        tool_label: 'SQL Query'
+        tool_configurations:
+          output_format:
+            type: constant
+            value: json
+        tool_name: sql_query
+        tool_parameters:
+          db_host:
+            type: mixed
+            value: '{{#env.DB_Host#}}'
+          db_name:
+            type: mixed
+            value: '{{#env.DB_NAME#}}'
+          db_password:
+            type: mixed
+            value: '{{#env.DB_PASS#}}'
+          db_port:
+            type: constant
+            value: 5432
+          db_properties:
+            type: constant
+            value: ''
+          db_type:
+            type: constant
+            value: postgresql
+          db_username:
+            type: mixed
+            value: '{{#env.DB_Username#}}'
+          query_sql:
+            type: mixed
+            value: 'SELECT * FROM fighters WHERE LOWER(name) = LOWER(''{{#start.fighter_a_name#}}'') LIMIT 1;'
+        type: tool
+      height: 88
+      id: get_fighter_a
+      position:
+        x: 380
+        y: 200
+      positionAbsolute:
+        x: 380
+        y: 200
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        is_team_authorization: true
+        provider_id: junjiem/db_query/db_query
+        provider_name: junjiem/db_query/db_query
+        provider_type: builtin
+        title: Get Fighter B
+        tool_description: 'A tool for Database SQL query.'
+        tool_label: 'SQL Query'
+        tool_configurations:
+          output_format:
+            type: constant
+            value: json
+        tool_name: sql_query
+        tool_parameters:
+          db_host:
+            type: mixed
+            value: '{{#env.DB_Host#}}'
+          db_name:
+            type: mixed
+            value: '{{#env.DB_NAME#}}'
+          db_password:
+            type: mixed
+            value: '{{#env.DB_PASS#}}'
+          db_port:
+            type: constant
+            value: 5432
+          db_properties:
+            type: constant
+            value: ''
+          db_type:
+            type: constant
+            value: postgresql
+          db_username:
+            type: mixed
+            value: '{{#env.DB_Username#}}'
+          query_sql:
+            type: mixed
+            value: 'SELECT * FROM fighters WHERE LOWER(name) = LOWER(''{{#start.fighter_b_name#}}'') LIMIT 1;'
+        type: tool
+      height: 88
+      id: get_fighter_b
+      position:
+        x: 680
+        y: 200
+      positionAbsolute:
+        x: 680
+        y: 200
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        code: "import json\nimport requests\n\ndef main(fighter_a_json: str, fighter_b_json: str, api_url: str) -> dict:\n    try:\n        # Parse JSON responses from database\n        fighter_a_data = json.loads(fighter_a_json)\n        fighter_b_data = json.loads(fighter_b_json)\n        \n        # Extract fighter data from query results\n        if not fighter_a_data or not fighter_b_data:\n            return {'error': 'One or both fighters not found in database'}\n        \n        a = fighter_a_data[0] if isinstance(fighter_a_data, list) else fighter_a_data\n        b = fighter_b_data[0] if isinstance(fighter_b_data, list) else fighter_b_data\n        \n        # Build features\n        features = {\n            'fighter_a_name': a.get('name', ''),\n            'fighter_b_name': b.get('name', ''),\n            'age_diff': float(a.get('age', 0) - b.get('age', 0)),\n            'height_diff': float(a.get('height_cm', 0) - b.get('height_cm', 0)),\n            'weight_diff': float(a.get('weight_kg', 0) - b.get('weight_kg', 0)),\n            'reach_diff': float(a.get('reach_cm', 0) - b.get('reach_cm', 0)),\n            'stance_a_orthodox': 1 if str(a.get('stance', '')).lower() == 'orthodox' else 0,\n            'stance_b_orthodox': 1 if str(b.get('stance', '')).lower() == 'orthodox' else 0,\n            'wins_a': int(a.get('record_wins', 0)),\n            'wins_b': int(b.get('record_wins', 0)),\n            'losses_a': int(a.get('record_losses', 0)),\n            'losses_b': int(b.get('record_losses', 0)),\n            'win_rate_a': int(a.get('record_wins', 0)) / max(1, int(a.get('record_wins', 0)) + int(a.get('record_losses', 0))),\n            'win_rate_b': int(b.get('record_wins', 0)) / max(1, int(b.get('record_wins', 0)) + int(b.get('record_losses', 0))),\n        }\n        \n        features['win_rate_diff'] = features['win_rate_a'] - features['win_rate_b']\n        features['total_fights_a'] = features['wins_a'] + features['losses_a']\n        features['total_fights_b'] = features['wins_b'] + features['losses_b']\n        features['experience_diff'] = features['total_fights_a'] - features['total_fights_b']\n        \n        # Add placeholder recent performance (would need fight history query)\n        features['recent_wins_a'] = int(features['wins_a'] * 0.2)  # Estimate\n        features['recent_wins_b'] = int(features['wins_b'] * 0.2)\n        features['recent_fights_a'] = 5\n        features['recent_fights_b'] = 5\n        features['recent_win_rate_a'] = features['recent_wins_a'] / 5.0\n        features['recent_win_rate_b'] = features['recent_wins_b'] / 5.0\n        \n        # Call XGBoost API\n        response = requests.post(\n            api_url,\n            json={'features': features},\n            timeout=30\n        )\n        \n        if response.status_code == 200:\n            pred = response.json()\n            result = f'''🥊 UFC Fight Prediction\\n\\nMatchup: {features['fighter_a_name']} vs {features['fighter_b_name']}\\n\\nPredicted Winner: {pred.get('winner', 'Unknown')}\\nProbability: {float(pred.get('probability', 0))*100:.1f}%\\nConfidence: {pred.get('confidence', 'Medium')}\\n\\nBased on database stats and XGBoost ML model.'''\n            return {'result': result}\n        else:\n            return {'result': f'API Error: {response.status_code} - {response.text}'}\n            \n    except Exception as e:\n        return {'result': f'Error: {str(e)}'}\n"
+        code_language: python3
+        outputs:
+          result:
+            type: string
+        title: Build Features & Predict
+        type: code
+        variables:
+        - value_selector:
+          - get_fighter_a
+          - text
+          variable: fighter_a_json
+        - value_selector:
+          - get_fighter_b
+          - text
+          variable: fighter_b_json
+        - value_selector:
+          - env
+          - XGBOOST_API_URL
+          variable: api_url
+      height: 54
+      id: build_features
+      position:
+        x: 980
+        y: 200
+      positionAbsolute:
+        x: 980
+        y: 200
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        code: "# Placeholder - prediction happens in build_features node\ndef main(result: str) -> dict:\n    return {'result': result}\n"
+        code_language: python3
+        outputs:
+          result:
+            type: string
+        title: Format Output
+        type: code
+        variables:
+        - value_selector:
+          - build_features
+          - result
+          variable: result
+      height: 54
+      id: xgboost_predict
+      position:
+        x: 1280
+        y: 200
+      positionAbsolute:
+        x: 1280
+        y: 200
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        answer: '{{#xgboost_predict.result#}}'
+        title: Answer
+        type: answer
+        variables: []
+      height: 103
+      id: answer
+      position:
+        x: 1580
+        y: 200
+      positionAbsolute:
+        x: 1580
+        y: 200
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    viewport:
+      x: 0
+      y: 0
+      zoom: 0.7

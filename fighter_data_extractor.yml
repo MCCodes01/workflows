@@ -1,0 +1,186 @@
+app:
+  description: Basic UFC fighter statistics extraction
+  icon: 🤖
+  icon_background: '#E53935'
+  mode: workflow
+  name: Basic Fighter Extractor
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: junjiem/db_query:0.0.9@1060683d13870d0cb77d47664e5100a16a2029dada24cf1193bc2ce312295764
+    version: null
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: yangyaofei/vllm:0.1.5@3eecf807d9767f40eb757ff70720291aa6055e9e1803893b4c93b61a5d4d4319
+    version: null
+kind: app
+version: 0.4.0
+workflow:
+  conversation_variables: []
+  environment_variables:
+  - description: Database name
+    id: db_name_env
+    name: DB_NAME
+    selector:
+    - env
+    - DB_NAME
+    value: octagona
+    value_type: string
+  - description: Database password
+    id: db_pass_env
+    name: DB_PASS
+    selector:
+    - env
+    - DB_PASS
+    value: ''
+    value_type: secret
+  - description: Database username
+    id: db_user_env
+    name: DB_USERNAME
+    selector:
+    - env
+    - DB_USERNAME
+    value: postgres
+    value_type: string
+  - description: Database host
+    id: db_host_env
+    name: DB_HOST
+    selector:
+    - env
+    - DB_HOST
+    value: postgres.databases.svc.cluster.local
+    value_type: string
+  - description: Database port
+    id: db_port_env
+    name: DB_PORT
+    selector:
+    - env
+    - DB_PORT
+    value: '5432'
+    value_type: string
+  features:
+    opening_statement: Simple tool to extract basic fighter stats
+  graph:
+    edges:
+    - data:
+        sourceType: start
+        targetType: tool
+      id: start-basic_query
+      source: start
+      sourceHandle: source
+      target: basic_query
+      targetHandle: target
+      type: custom
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: tool
+        targetType: answer
+      id: basic_query-source-answer-target
+      source: basic_query
+      sourceHandle: source
+      target: answer
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        selected: false
+        title: Start
+        type: start
+        variables: []
+      height: 52
+      id: start
+      position:
+        x: 80
+        y: 200
+      positionAbsolute:
+        x: 80
+        y: 200
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        is_team_authorization: true
+        provider_id: junjiem/db_query/db_query
+        provider_name: junjiem/db_query/db_query
+        provider_type: builtin
+        selected: false
+        title: Basic Fighter Query
+        tool_configurations:
+          output_format:
+            type: constant
+            value: json
+        tool_description: A tool for Database SQL query.
+        tool_label: SQL Query
+        tool_name: sql_query
+        tool_node_version: '2'
+        tool_parameters:
+          db_host:
+            type: mixed
+            value: '{{#env.DB_HOST#}}'
+          db_name:
+            type: mixed
+            value: '{{#env.DB_NAME#}}'
+          db_password:
+            type: mixed
+            value: '{{#env.DB_PASS#}}'
+          db_port:
+            type: mixed
+            value: '{{#env.DB_PORT#}}'
+          db_properties:
+            type: constant
+            value: ''
+          db_type:
+            type: constant
+            value: postgresql
+          db_username:
+            type: mixed
+            value: '{{#env.DB_USERNAME#}}'
+          query_sql:
+            type: constant
+            value: |-
+              SELECT * FROM ufc_fight_results
+              LIMIT 10
+        type: tool
+      height: 88
+      id: basic_query
+      position:
+        x: 380
+        y: 200
+      positionAbsolute:
+        x: 380
+        y: 200
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        answer: '{{#basic_query.text#}}'
+        selected: false
+        title: Answer
+        type: answer
+        variables: []
+      height: 103
+      id: answer
+      position:
+        x: 680
+        y: 200
+      positionAbsolute:
+        x: 680
+        y: 200
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    viewport:
+      x: -666
+      y: 329
+      zoom: 1
+  rag_pipeline_variables: []
